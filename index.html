@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TapMed – Info Darurat</title>
+<meta name="robots" content="noindex">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: #F4F6F8; color: #0F1B3D; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 16px; }
+  .head { background: #0F1B3D; color: #fff; border-radius: 20px; padding: 18px 20px; }
+  .brand { font-size: 13px; letter-spacing: .08em; color: #8FE3C8; font-weight: 700; }
+  .judul { font-size: 22px; font-weight: 800; margin-top: 4px; }
+  .nama { font-size: 28px; font-weight: 800; margin-top: 10px; }
+  .card { background: #fff; border-radius: 18px; padding: 16px 18px; margin-top: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .goldar { display: flex; align-items: center; gap: 14px; }
+  .badge { width: 64px; height: 64px; border-radius: 16px; background: #F0142F; color: #fff; font-size: 26px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .label { font-size: 12px; font-weight: 700; color: #5A6478; text-transform: uppercase; letter-spacing: .05em; }
+  .nilai { font-size: 17px; font-weight: 600; margin-top: 2px; white-space: pre-line; }
+  .alergi .nilai { color: #C40F27; }
+  .row { margin-top: 12px; }
+  .row:first-of-type { margin-top: 0; }
+  .btn { display: block; width: 100%; text-align: center; text-decoration: none; border: 0; border-radius: 14px; padding: 15px; font-size: 16px; font-weight: 800; margin-top: 10px; cursor: pointer; font-family: inherit; }
+  .b119 { background: #F0142F; color: #fff; }
+  .btel { background: #0F1B3D; color: #fff; }
+  .bwa { background: #8FE3C8; color: #0F1B3D; }
+  .btn:disabled { opacity: .6; }
+  .faskes { border: 2px dashed #0F1B3D; }
+  input { width: 100%; padding: 13px; border: 1.5px solid #C9D1D9; border-radius: 12px; font-size: 16px; margin-top: 8px; font-family: inherit; }
+  .pesan { margin-top: 10px; font-weight: 700; color: #C40F27; }
+  .ok { color: #11795A; }
+  .doc img { width: 100%; border-radius: 10px; margin-top: 6px; }
+  .doc a { color: #0F1B3D; font-weight: 700; }
+  .muat { text-align: center; padding: 60px 10px; font-weight: 700; color: #5A6478; }
+  .foot { text-align: center; font-size: 12px; color: #5A6478; margin: 18px 0 8px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="muat" class="muat">Memuat info darurat...</div>
+  <div id="isi" class="hidden"></div>
+  <div class="foot">TapMed · Tapo menjagamu<br>Alat bantu informasi awal, bukan pengganti identitas resmi maupun rekam medis.</div>
+</div>
+
+<script>
+// ===== Link web app Apps Script TapMed (berakhiran /exec) =====
+var API = 'https://script.google.com/macros/s/AKfycbxEiJaqw2bz5WVVLPuZomv1CBMt95s6nhY49DmtD10XKBNvAchIAMRnH9fEQFz6nns/exec';
+
+// ===== Nomor WhatsApp admin TapMed (format 62..., tanpa + dan spasi) =====
+var ADMIN_WA = '62XXXXXXXXXX';
+
+var ID = (new URLSearchParams(location.search).get('id') || '').trim().toUpperCase();
+if (!/^[A-Z0-9-]{1,20}$/.test(ID)) ID = '';
+
+function el(tag, cls, teks) {
+  var x = document.createElement(tag);
+  if (cls) x.className = cls;
+  if (teks != null) x.textContent = teks;
+  return x;
+}
+function link(cls, href, teks) {
+  var a = el('a', cls, teks);
+  a.href = href;
+  return a;
+}
+function baris(label, nilai, extra) {
+  var r = el('div', 'row' + (extra ? ' ' + extra : ''));
+  r.appendChild(el('div', 'label', label));
+  r.appendChild(el('div', 'nilai', nilai || 'Tidak ada'));
+  return r;
+}
+function ambil(params) {
+  var q = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+  return fetch(API + '?' + q, { credentials: 'omit', redirect: 'follow' }).then(function (r) { return r.json(); });
+}
+function tampilError(teks) {
+  document.getElementById('muat').textContent = teks;
+}
+
+function tampilLapis1(p) {
+  var isi = document.getElementById('isi');
+  isi.innerHTML = '';
+
+  if (!p.found) {
+    var h = el('div', 'head');
+    h.appendChild(el('div', 'brand', 'TAPMED'));
+    h.appendChild(el('div', 'judul', 'Gantungan belum terdaftar'));
+    isi.appendChild(h);
+    var c = el('div', 'card');
+    c.appendChild(el('div', 'nilai', 'Kode ' + (ID || '-') + ' belum memiliki profil darurat. Pemilik dapat mendaftar melalui formulir berikut.'));
+    if (p.formUrl) c.appendChild(link('btn bwa', p.formUrl, 'Isi Formulir Pendaftaran'));
+    isi.appendChild(c);
+    return;
+  }
+
+  var head = el('div', 'head');
+  head.appendChild(el('div', 'brand', 'TAPMED · INFO DARURAT'));
+  head.appendChild(el('div', 'judul', 'Pemilik gantungan ini butuh bantuan'));
+  head.appendChild(el('div', 'nama', p.panggilan || 'Tanpa nama'));
+  isi.appendChild(head);
+
+  isi.appendChild(link('btn b119', 'tel:119', 'Panggil Ambulans 119'));
+  if (p.k1tel) {
+    var nm1 = p.k1nama || 'kontak darurat';
+    isi.appendChild(link('btn btel', 'tel:' + p.k1tel, 'Telepon ' + nm1 + (p.k1hub ? ' (' + p.k1hub + ')' : '')));
+    var teks = 'Halo, saya menemukan ' + (p.panggilan || 'pemilik TapMed') + ' dalam keadaan darurat. Lokasi saya: ';
+    isi.appendChild(link('btn bwa', 'https://wa.me/' + p.k1wa + '?text=' + encodeURIComponent(teks), 'WhatsApp ' + nm1));
+  }
+  if (p.k2tel) {
+    isi.appendChild(link('btn btel', 'tel:' + p.k2tel, 'Telepon ' + (p.k2nama || 'kontak darurat 2')));
+  }
+
+  var gd = el('div', 'card goldar');
+  gd.appendChild(el('div', 'badge', p.goldar && p.goldar.length <= 2 ? p.goldar : '?'));
+  var gdTeks = el('div');
+  gdTeks.appendChild(el('div', 'label', 'Golongan darah'));
+  gdTeks.appendChild(el('div', 'nilai', p.goldar || 'Tidak diketahui'));
+  gd.appendChild(gdTeks);
+  isi.appendChild(gd);
+
+  var info = el('div', 'card');
+  info.appendChild(baris('Alergi', p.alergi, 'alergi'));
+  info.appendChild(baris('Penyakit kronis', p.penyakit));
+  info.appendChild(baris('Obat rutin', p.obat));
+  isi.appendChild(info);
+
+  var fk = el('div', 'card faskes');
+  fk.appendChild(el('div', 'label', 'Khusus petugas fasilitas kesehatan'));
+  var ket = el('div', 'nilai', 'Masukkan kode faskes dan PIN mitra untuk membuka data medis lengkap.');
+  ket.style.fontSize = '15px';
+  fk.appendChild(ket);
+  var kode = el('input'); kode.id = 'kode'; kode.placeholder = 'Kode faskes'; kode.inputMode = 'numeric'; kode.autocomplete = 'off';
+  var pin = el('input'); pin.id = 'pin'; pin.type = 'password'; pin.placeholder = 'PIN mitra'; pin.inputMode = 'numeric'; pin.autocomplete = 'off';
+  var tombol = el('button', 'btn btel', 'Buka Data Medis'); tombol.id = 'tombol';
+  var pesan = el('div', 'pesan'); pesan.id = 'pesan';
+  tombol.onclick = bukaLapis2;
+  fk.appendChild(kode); fk.appendChild(pin); fk.appendChild(tombol); fk.appendChild(pesan);
+  isi.appendChild(fk);
+
+  var l2 = el('div'); l2.id = 'lapis2';
+  isi.appendChild(l2);
+
+  var own = el('div', 'card');
+  own.appendChild(el('div', 'label', 'Untuk pemilik gantungan'));
+  var t1 = el('div', 'nilai', 'Ingin memperbarui data? Buka email pendaftaran TapMed milikmu, lalu tekan tombol "Edit respons".');
+  t1.style.fontSize = '15px';
+  own.appendChild(t1);
+  if (/^\d{10,15}$/.test(ADMIN_WA)) {
+    var pesanHapus = 'Halo admin TapMed, saya pemilik gantungan ' + ID + ' dan ingin mengajukan penghapusan data saya.';
+    var bh = link('btn', 'https://wa.me/' + ADMIN_WA + '?text=' + encodeURIComponent(pesanHapus), 'Ajukan penghapusan data');
+    bh.style.background = '#EEF1F4'; bh.style.color = '#0F1B3D'; bh.style.fontSize = '14px';
+    own.appendChild(bh);
+  }
+  isi.appendChild(own);
+}
+
+function bukaLapis2() {
+  var tombol = document.getElementById('tombol');
+  var pesan = document.getElementById('pesan');
+  pesan.className = 'pesan';
+  pesan.textContent = 'Memeriksa...';
+  tombol.disabled = true;
+  ambil({ api: 'lapis2', id: ID, kode: document.getElementById('kode').value, pin: document.getElementById('pin').value })
+    .then(function (r) { tombol.disabled = false; tampilLapis2(r); })
+    .catch(function () { tombol.disabled = false; pesan.textContent = 'Gagal terhubung. Periksa koneksi internet lalu coba lagi.'; });
+}
+
+function tampilLapis2(r) {
+  var pesan = document.getElementById('pesan');
+  if (!r.ok) { pesan.textContent = r.msg || 'Akses ditolak.'; return; }
+  pesan.className = 'pesan ok';
+  pesan.textContent = 'Akses diberikan untuk ' + r.faskes + '. Akses ini tercatat.';
+  ['kode', 'pin', 'tombol'].forEach(function (i) { document.getElementById(i).style.display = 'none'; });
+
+  var wadah = document.getElementById('lapis2');
+  wadah.innerHTML = '';
+  var card = el('div', 'card');
+  card.appendChild(el('div', 'label', 'Data medis lengkap (Lapis 2)'));
+  (r.data || []).forEach(function (d) { card.appendChild(baris(d.label, d.nilai)); });
+  wadah.appendChild(card);
+
+  if (r.dokumen && r.dokumen.length) {
+    var dc = el('div', 'card doc');
+    dc.appendChild(el('div', 'label', 'Dokumen'));
+    r.dokumen.forEach(function (d) {
+      var row = el('div', 'row');
+      row.appendChild(el('div', 'nilai', d.nama));
+      if (d.gambar) {
+        var img = document.createElement('img');
+        img.src = d.gambar; img.alt = d.nama;
+        row.appendChild(img);
+      } else if (d.url) {
+        var a = link('', d.url, 'Buka dokumen'); a.target = '_blank';
+        row.appendChild(a);
+      }
+      dc.appendChild(row);
+    });
+    wadah.appendChild(dc);
+  }
+  wadah.scrollIntoView({ behavior: 'smooth' });
+}
+
+if (!ID) {
+  tampilError('Kode gantungan tidak ditemukan pada tautan.');
+} else {
+  ambil({ api: 'lapis1', id: ID })
+    .then(function (p) {
+      document.getElementById('muat').classList.add('hidden');
+      document.getElementById('isi').classList.remove('hidden');
+      tampilLapis1(p);
+    })
+    .catch(function () { tampilError('Gagal memuat data. Periksa koneksi internet lalu muat ulang halaman.'); });
+}
+</script>
+</body>
+</html>
